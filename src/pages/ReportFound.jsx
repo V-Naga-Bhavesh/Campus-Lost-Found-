@@ -1,24 +1,32 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, AlertCircle } from 'lucide-react';
 import { CATEGORIES } from '../data/sampleItems';
 import { saveItem } from '../services/storage';
 import { validateItemForm } from '../utils/validation';
 
-const INITIAL_FORM = {
+const getInitialForm = (currentUser) => ({
   name: '',
   category: '',
   description: '',
   location: '',
   date: new Date().toISOString().split('T')[0],
-  contact: '',
-};
+  contact: currentUser?.email || '',
+});
 
-export default function ReportFound() {
-  const [formData, setFormData] = useState(INITIAL_FORM);
+export default function ReportFound({ currentUser }) {
+  const [formData, setFormData] = useState(() => getInitialForm(currentUser));
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [createdItem, setCreatedItem] = useState(null);
+
+  useEffect(() => {
+    if (currentUser?.email) {
+      setFormData((prev) =>
+        prev.contact ? prev : { ...prev, contact: currentUser.email }
+      );
+    }
+  }, [currentUser]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -39,9 +47,13 @@ export default function ReportFound() {
     }
 
     try {
-      const saved = saveItem({ ...formData, status: 'found' });
+      const saved = saveItem({
+        ...formData,
+        status: 'found',
+        reportedBy: currentUser?.email || '',
+      });
       setCreatedItem(saved);
-      setFormData(INITIAL_FORM);
+      setFormData(getInitialForm(currentUser));
       setErrors({});
     } catch (err) {
       setSubmitError(err.message || 'Something went wrong while saving your report.');
@@ -59,11 +71,16 @@ export default function ReportFound() {
         <div className="alert alert-success" role="status">
           <CheckCircle size={20} />
           <div>
-            <strong>Found item reported!</strong> "{createdItem.name}" is now listed for students to search.
+            <strong>Found item reported!</strong> &quot;{createdItem.name}&quot; is now listed for students to search.
             <div className="alert-actions">
               <Link to={`/items/${createdItem.id}`} className="btn btn-sm btn-primary">
                 View Item Details
               </Link>
+              {currentUser?.role === 'student' && (
+                <Link to="/student" className="btn btn-sm btn-secondary">
+                  Manage in My Reports
+                </Link>
+              )}
               <Link to="/browse" className="btn btn-sm btn-secondary">
                 Browse All Items
               </Link>
