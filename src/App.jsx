@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import EntryAnimation from './components/EntryAnimation';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Dashboard from './pages/Dashboard';
@@ -28,6 +29,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="app-shell">
+        <EntryAnimation />
         <Navbar currentUser={currentUser} onLogout={handleLogout} />
         <main>
           <Routes>
